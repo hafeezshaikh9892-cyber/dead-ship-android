@@ -7,29 +7,40 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir package
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract Android project
+        run: |
           unzip -o DEAD_SHIP_Android_Full_Package.zip -d package
-          PROJECT_DIR=$(find package -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          find package -name settings.gradle.kts
+
+      - name: Build APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find package -name settings.gradle.kts | head -n 1)")
           cd "$PROJECT_DIR"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
           gradle assembleDebug
-- uses: android-actions/setup-android@v3
 
-- name: Accept Android licenses
-  run: yes | sdkmanager --licenses
-
-- run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-    
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEAD-SHIP-APK
+          path: package/**/app/build/outputs/apk/debug/app-debug.apk
+          
